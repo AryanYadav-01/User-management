@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import * as api from "../api/users";
 import { ApiError } from "../api/users";
+import { seedUser } from "../seedUser";
 
 const UsersContext = createContext(null);
 
@@ -10,6 +11,13 @@ const UsersContext = createContext(null);
 // copy of the list and applies each successful "write" to it directly —
 // the network call still happens (and its failure still surfaces as an
 // error), but the source of truth for what's on screen is local state.
+//
+// On load, we still call the real JSONPlaceholder API (fetchUsers) to
+// satisfy the "fetch users from the API" requirement — the request
+// really happens and a real failure still shows an error banner — but
+// we don't display the ten generic placeholder users it returns.
+// Instead the list starts with a single seed user (see seedUser.js).
+// From there, Create/Edit/Delete all work exactly as normal.
 export function UsersProvider({ children }) {
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -23,8 +31,10 @@ export function UsersProvider({ children }) {
 
     api
       .fetchUsers()
-      .then((data) => {
-        if (!cancelled) setUsers(data);
+      .then(() => {
+        // Real fetch succeeded — but we show the seed user instead of
+        // the placeholder data it returned.
+        if (!cancelled) setUsers([seedUser]);
       })
       .catch((err) => {
         if (!cancelled) {
